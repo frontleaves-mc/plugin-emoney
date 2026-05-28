@@ -1,0 +1,22 @@
+name: emoney
+description: 锋楪经济系统插件
+prefix: FLEC
+version: '${version}'
+
+main: com.frontleaves.plugins.emoney.Emoney
+api-version: '1.21.1'
+load: POSTWORLD
+
+authors: [ xiao_lfeng ]
+website: https://www.frontleaves.com
+
+dependencies:
+  server:
+    frontleaves-lib:
+      required: true
+      load: BEFORE
+
+permissions:
+  frontleaves.emoney.admin:
+    description: 经济系统管理权限
+    default: op

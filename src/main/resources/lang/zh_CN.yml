@@ -1,0 +1,27 @@
+# Emoney 经济系统插件语言文件（简体中文）
+
+# 通用消息
+prefix: "<gradient:#00B4DB:#0083B0>[经济]</gradient> "
+no-permission: "<red>你没有权限执行此操作。</red>"
+player-not-found: "<red>玩家 <yellow>{player}</yellow> 不存在或不在线。</red>"
+console-no-player: "<red>控制台无法执行此操作。</red>"
+
+# 余额查询
+balance:
+  self: "<green>你的余额：<yellow>{balance} {currency}</yellow></green>"
+  other: "<green>玩家 <yellow>{player}</yellow> 的余额：<yellow>{balance} {currency}</yellow></green>"
+
+# 转账
+pay:
+  success: "<green>你向 <yellow>{player}</yellow> 转账了 <yellow>{amount} {currency}</yellow>。</green>"
+  received: "<green>你收到了 <yellow>{player}</yellow> 的转账 <yellow>{amount} {currency}</yellow>。</green>"
+  insufficient: "<red>余额不足，无法完成转账。</red>"
+  self-pay: "<red>不能给自己转账。</red>"
+  invalid-amount: "<red>无效的金额。</red>"
+
+# 管理员操作
+admin:
+  set: "<green>已将 <yellow>{player}</yellow> 的余额设置为 <yellow>{balance} {currency}</yellow>。</green>"
+  give: "<green>已向 <yellow>{player}</yellow> 发放 <yellow>{amount} {currency}</yellow>。</green>"
+  take: "<green>已从 <yellow>{player}</yellow> 扣除 <yellow>{amount} {currency}</yellow>。</green>"
+  reset: "<green>已重置 <yellow>{player}</yellow> 的余额。</green>"
