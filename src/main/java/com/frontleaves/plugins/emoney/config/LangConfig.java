@@ -6,10 +6,10 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 
 /**
  * 语言文件管理器。
@@ -43,29 +43,69 @@ public class LangConfig {
     /**
      * 加载语言文件。
      * <p>
-     * 若 {@code lang/} 目录不存在则自动创建，
-     * 若目标语言文件不存在则从 jar 资源中释放默认文件。
-     * 当指定语言文件释放失败时，回退到默认语言 {@code zh_CN}。
+     * 若 {@code lang/} 目录不存在则自动创建。
+     * 优先从自定义 {@code lang/} 目录加载，缺失时从插件内置资源补全。
+     * 当指定语言完全不存在时，回退到默认语言 {@code zh_CN} 并输出 WARN。
      */
     public void load() {
+        // 1. 创建 lang/ 目录
         File langDir = new File(plugin.getDataFolder(), "lang");
         if (!langDir.exists()) {
             langDir.mkdirs();
         }
 
-        File langFile = new File(langDir, language + ".yml");
-        if (!langFile.exists()) {
-            extractDefaultLang(langDir, language);
+        // 2. 校验语言代码
+        String effectiveLanguage = this.sanitizeLanguage(language);
+        if (!effectiveLanguage.equals(language)) {
+            plugin.getLogger().warning(String.format(
+                    "语言代码 '%s' 包含非法字符，已回退到 '%s'", language, effectiveLanguage));
         }
 
-        langYaml = YamlConfiguration.loadConfiguration(langFile);
+        // 3. 尝试加载自定义语言文件
+        File customLangFile = new File(langDir, effectiveLanguage + ".yml");
+        if (customLangFile.exists()) {
+            langYaml = YamlConfiguration.loadConfiguration(customLangFile);
+        } else {
+            // 4. 自定义不存在，尝试加载内置
+            InputStream builtIn = plugin.getResource("lang/" + effectiveLanguage + ".yml");
+            if (builtIn != null) {
+                try (InputStream in = builtIn) {
+                    langYaml = YamlConfiguration.loadConfiguration(
+                            new InputStreamReader(in, StandardCharsets.UTF_8));
+                } catch (IOException e) {
+                    plugin.getLogger().warning("关闭内置语言文件输入流时出错: " + e.getMessage());
+                }
+            } else {
+                // 5. 内置也不存在，WARN 并回退到默认语言
+                plugin.getLogger().warning(String.format(
+                        "语言文件 '%s.yml' 未找到（自定义: %s, 内置: %s），已回退到默认语言 '%s.yml'",
+                        effectiveLanguage, customLangFile.getAbsolutePath(),
+                        "jar:lang/" + effectiveLanguage + ".yml", DEFAULT_LANGUAGE));
+                InputStream fallback = plugin.getResource("lang/" + DEFAULT_LANGUAGE + ".yml");
+                if (fallback != null) {
+                    try (InputStream in = fallback) {
+                        langYaml = YamlConfiguration.loadConfiguration(
+                                new InputStreamReader(in, StandardCharsets.UTF_8));
+                    } catch (IOException e) {
+                        plugin.getLogger().warning("关闭回退语言文件输入流时出错: " + e.getMessage());
+                    }
+                } else {
+                    // 极端情况：连默认语言都不存在
+                    langYaml = new YamlConfiguration();
+                }
+            }
+        }
 
-        // 始终从 jar 内置资源加载默认语言作为回退
-        InputStream resource = plugin.getResource("lang/" + DEFAULT_LANGUAGE + ".yml");
-        if (resource != null) {
-            YamlConfiguration builtInDefaults = YamlConfiguration.loadConfiguration(
-                    new InputStreamReader(resource, StandardCharsets.UTF_8));
-            langYaml.setDefaults(builtInDefaults);
+        // 6. 始终将内置 zh_CN 设为 defaults（用于补全缺失翻译）
+        InputStream defaultResource = plugin.getResource("lang/" + DEFAULT_LANGUAGE + ".yml");
+        if (defaultResource != null) {
+            try (InputStream in = defaultResource) {
+                YamlConfiguration builtInDefaults = YamlConfiguration.loadConfiguration(
+                        new InputStreamReader(in, StandardCharsets.UTF_8));
+                langYaml.setDefaults(builtInDefaults);
+            } catch (IOException e) {
+                plugin.getLogger().warning("关闭默认语言文件输入流时出错: " + e.getMessage());
+            }
         }
     }
 
@@ -91,21 +131,18 @@ public class LangConfig {
     }
 
     /**
-     * 从 jar 资源中释放指定语言的默认文件。
+     * 校验并清理语言代码，防止路径遍历。
+     * <p>
+     * 仅允许字母、数字、下划线和连字符。非法输入回退到默认语言。
      *
-     * @param langDir  语言文件目录
-     * @param langName 语言名称（不含扩展名）
+     * @param language 原始语言代码
+     * @return 清理后的安全语言代码
      */
-    private void extractDefaultLang(@NotNull File langDir, @NotNull String langName) {
-        String resourcePath = "lang/" + langName + ".yml";
-        InputStream resource = plugin.getResource(resourcePath);
-        if (resource != null) {
-            File target = new File(langDir, langName + ".yml");
-            try (InputStream in = resource) {
-                Files.copy(in, target.toPath());
-            } catch (Exception ignored) {
-                // 释放失败时静默处理，后续加载会使用回退逻辑
-            }
+    @Contract(pure = true)
+    private @NotNull String sanitizeLanguage(@NotNull String language) {
+        if (language.matches("^[a-zA-Z0-9_-]+$")) {
+            return language;
         }
+        return DEFAULT_LANGUAGE;
     }
 }
