@@ -3,7 +3,13 @@ package com.frontleaves.plugins.emoney;
 import com.frontleaves.plugins.emoney.config.EmoneyConfig;
 import com.frontleaves.plugins.emoney.init.CommandInitializer;
 import com.frontleaves.plugins.emoney.init.ListenerInitializer;
+import com.frontleaves.plugins.emoney.managers.PayLimitManager;
+import com.frontleaves.plugins.emoney.papi.EmoneyPlaceholderExpansion;
+import com.frontleaves.plugins.emoney.services.EconomyService;
 import com.frontleaves.plugins.emoney.util.PluginMessage;
+import net.milkbowl.vault.economy.Economy;
+import org.bukkit.Bukkit;
+import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.spongepowered.configurate.CommentedConfigurationNode;
 import org.spongepowered.configurate.ConfigurateException;
@@ -28,6 +34,9 @@ import java.util.logging.Level;
 public final class Emoney extends JavaPlugin {
 
     private EmoneyConfig emoneyConfig;
+    private EconomyService economyService;
+    private PayLimitManager payLimitManager;
+    private EmoneyPlaceholderExpansion placeholderExpansion;
 
     /**
      * 插件启动时调用。
@@ -41,11 +50,32 @@ public final class Emoney extends JavaPlugin {
         emoneyConfig = new EmoneyConfig(this);
         emoneyConfig.load();
 
+        // 初始化 Vault hook
+        RegisteredServiceProvider<Economy> rsp = this.getServer().getServicesManager().getRegistration(Economy.class);
+        if (rsp != null) {
+            Economy economy = rsp.getProvider();
+            economyService = new EconomyService(economy);
+            PluginMessage.console(this).info("已连接到 Vault 经济系统");
+        } else {
+            PluginMessage.console(this).warning("未检测到 Vault 经济系统，经济功能将不可用");
+            economyService = new EconomyService(null);
+        }
+
+        // 创建 PayLimitManager
+        payLimitManager = new PayLimitManager(this, emoneyConfig);
+
         // 注册监听器
         new ListenerInitializer(this).register(emoneyConfig);
 
         // 注册命令
-        new CommandInitializer(this).register(emoneyConfig);
+        new CommandInitializer(this, emoneyConfig, economyService, payLimitManager).register();
+
+        // 注册 PAPI Expansion
+        if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
+            placeholderExpansion = new EmoneyPlaceholderExpansion(economyService, emoneyConfig);
+            placeholderExpansion.register();
+            PluginMessage.console(this).info("已注册 PlaceholderAPI 占位符");
+        }
 
         PluginMessage.console(this).info("插件启动完成");
     }
@@ -55,6 +85,12 @@ public final class Emoney extends JavaPlugin {
      */
     @Override
     public void onDisable() {
+        if (payLimitManager != null) {
+            payLimitManager.onServerShutdown();
+        }
+        if (placeholderExpansion != null) {
+            placeholderExpansion.unregister();
+        }
         PluginMessage.console(this).warning("锋楪经济系统插件已停止");
     }
 
@@ -113,5 +149,17 @@ public final class Emoney extends JavaPlugin {
                     .sum();
         }
         return 1;
+    }
+
+    public EconomyService getEconomyService() {
+        return economyService;
+    }
+
+    public PayLimitManager getPayLimitManager() {
+        return payLimitManager;
+    }
+
+    public EmoneyConfig getEmoneyConfig() {
+        return emoneyConfig;
     }
 }

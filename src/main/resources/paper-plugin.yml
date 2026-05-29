@@ -15,8 +15,38 @@ dependencies:
     frontleaves-lib:
       required: true
       load: BEFORE
+    Vault:
+      required: true
+      load: BEFORE
+    PlaceholderAPI:
+      required: false
+      load: BEFORE
 
 permissions:
+  frontleaves.emoney.user:
+    description: 经济系统用户基础权限
+    default: true
+  frontleaves.emoney.user.pay:
+    description: 经济系统转账权限
+    default: true
   frontleaves.emoney.admin:
     description: 经济系统管理权限
+    default: op
+  frontleaves.emoney.admin.set:
+    description: 经济系统设置余额权限
+    default: op
+  frontleaves.emoney.admin.add:
+    description: 经济系统增加余额权限
+    default: op
+  frontleaves.emoney.admin.remove:
+    description: 经济系统减少余额权限
+    default: op
+  frontleaves.emoney.admin.reset:
+    description: 经济系统重置余额权限
+    default: op
+  frontleaves.emoney.admin.giveall:
+    description: 经济系统给全员发钱权限
+    default: op
+  frontleaves.emoney.admin.takeall:
+    description: 经济系统全员扣钱权限
     default: op

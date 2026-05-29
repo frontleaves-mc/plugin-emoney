@@ -1,7 +1,14 @@
 package com.frontleaves.plugins.emoney.init;
 
 import com.frontleaves.plugins.emoney.Emoney;
+import com.frontleaves.plugins.emoney.commands.EcoCommand;
+import com.frontleaves.plugins.emoney.commands.MoneyCommand;
+import com.frontleaves.plugins.emoney.commands.PayCommand;
 import com.frontleaves.plugins.emoney.config.EmoneyConfig;
+import com.frontleaves.plugins.emoney.managers.PayLimitManager;
+import com.frontleaves.plugins.emoney.services.EconomyService;
+import com.frontleaves.plugins.emoney.util.PluginMessage;
+import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.jetbrains.annotations.NotNull;
 
@@ -17,22 +24,38 @@ import org.jetbrains.annotations.NotNull;
 public final class CommandInitializer {
 
     private final Emoney plugin;
+    private final EmoneyConfig config;
+    private final EconomyService economyService;
+    private final PayLimitManager payLimitManager;
 
-    public CommandInitializer(@NotNull Emoney plugin) {
+    public CommandInitializer(
+            @NotNull Emoney plugin,
+            @NotNull EmoneyConfig config,
+            @NotNull EconomyService economyService,
+            @NotNull PayLimitManager payLimitManager
+    ) {
         this.plugin = plugin;
+        this.config = config;
+        this.economyService = economyService;
+        this.payLimitManager = payLimitManager;
     }
 
     /**
      * 注册所有命令。
-     *
-     * @param config 配置持有者
      */
-    public void register(@NotNull EmoneyConfig config) {
+    public void register() {
         plugin.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
-            var r = event.registrar();
+            Commands commands = event.registrar();
 
-            // TODO: 注册经济系统相关命令
-            // r.register("money", new MoneyCommand(plugin, config));
+            try {
+                new MoneyCommand(plugin, config, economyService).register(commands);
+                new PayCommand(plugin, config, economyService, payLimitManager).register(commands);
+                new EcoCommand(plugin, config, economyService).register(commands);
+
+                PluginMessage.console(plugin).info("命令注册完成");
+            } catch (Exception e) {
+                PluginMessage.console(plugin).severe("命令注册失败: " + e.getMessage());
+            }
         });
     }
 }

@@ -11,13 +11,25 @@ balance:
   self: "<green>你的余额：<yellow>{balance} {currency}</yellow></green>"
   other: "<green>玩家 <yellow>{player}</yellow> 的余额：<yellow>{balance} {currency}</yellow></green>"
 
+# 余额（新版）
+money:
+  self: "<green>你的余额：<yellow>{balance} {currency}</yellow></green>"
+  other: "<green>玩家 <yellow>{player}</yellow> 的余额：<yellow>{balance} {currency}</yellow></green>"
+
 # 转账
 pay:
-  success: "<green>你向 <yellow>{player}</yellow> 转账了 <yellow>{amount} {currency}</yellow>。</green>"
-  received: "<green>你收到了 <yellow>{player}</yellow> 的转账 <yellow>{amount} {currency}</yellow>。</green>"
+  success: "<green>你向 <yellow>{target}</yellow> 转账了 <yellow>{amount} {currency}</yellow>。</green>"
+  received: "<green>你收到了 <yellow>{sender}</yellow> 的转账 <yellow>{amount} {currency}</yellow>。</green>"
   insufficient: "<red>余额不足，无法完成转账。</red>"
   self-pay: "<red>不能给自己转账。</red>"
   invalid-amount: "<red>无效的金额。</red>"
+  disabled: "<red>该玩家已关闭接收转账功能。</red>"
+  toggle-on: "<green>你已开启接收转账功能。</green>"
+  toggle-off: "<yellow>你已关闭接收转账功能。</yellow>"
+  max-amount: "<red>单笔转账金额不能超过 <yellow>{max} {currency}</yellow>。</red>"
+  min-amount: "<red>单笔转账金额不能低于 <yellow>{min} {currency}</yellow>。</red>"
+  daily-limit: "<red>今日转账额度已用完（限额 <yellow>{max} {currency}</yellow>）。</red>"
+  cooldown: "<red>转账冷却中，请等待 <yellow>{time}</yellow> 秒后再试。</red>"
 
 # 管理员操作
 admin:
@@ -25,3 +37,23 @@ admin:
   give: "<green>已向 <yellow>{player}</yellow> 发放 <yellow>{amount} {currency}</yellow>。</green>"
   take: "<green>已从 <yellow>{player}</yellow> 扣除 <yellow>{amount} {currency}</yellow>。</green>"
   reset: "<green>已重置 <yellow>{player}</yellow> 的余额。</green>"
+
+# 经济操作
+eco:
+  set: "<green>已将 <yellow>{player}</yellow> 的余额设置为 <yellow>{balance} {currency}</yellow>。</green>"
+  add: "<green>已向 <yellow>{player}</yellow> 发放 <yellow>{amount} {currency}</yellow>。</green>"
+  remove: "<green>已从 <yellow>{player}</yellow> 扣除 <yellow>{amount} {currency}</yellow>。</green>"
+  reset: "<green>已重置 <yellow>{player}</yellow> 的余额为默认值。</green>"
+  giveall: "<green>已向所有在线玩家发放 <yellow>{amount} {currency}</yellow>。</green>"
+  takeall: "<green>已从所有在线玩家扣除 <yellow>{amount} {currency}</yellow>。</green>"
+  insufficient: "<red>玩家 <yellow>{player}</yellow> 余额不足，无法扣除。</red>"
+  player-not-found: "<red>玩家 <yellow>{player}</yellow> 不存在。</red>"
+
+# 错误消息
+error:
+  no-permission: "<red>你没有权限执行此操作。</red>"
+  player-not-found: "<red>玩家 <yellow>{player}</yellow> 不存在。</red>"
+  console-no-player: "<red>控制台无法执行此操作。</red>"
+  invalid-amount: "<red>无效的金额。</red>"
+  vault-not-found: "<red>未检测到 Vault 经济系统，请联系管理员。</red>"
+  provider-error: "<red>经济系统操作失败，请稍后重试。</red>"

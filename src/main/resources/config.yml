@@ -6,3 +6,8 @@ economy:
   default-currency: coin    # 默认货币名称
   default-balance: 0.0      # 新玩家默认余额
   decimal-places: 2         # 货币显示小数位数
+  pay:
+    max-amount: 100000.0    # 单笔转账上限
+    min-amount: 0.01        # 单笔转账下限
+    daily-limit: 500000.0   # 每日转账限额
+    cooldown: 10            # 转账冷却时间（秒）

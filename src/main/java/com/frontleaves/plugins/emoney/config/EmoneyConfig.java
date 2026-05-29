@@ -20,6 +20,10 @@ public class EmoneyConfig {
     private String defaultCurrency = "coin";
     private double defaultBalance = 0.0;
     private int decimalPlaces = 2;
+    private double payMaxAmount = 100000.0;
+    private double payMinAmount = 0.01;
+    private double payDailyLimit = 500000.0;
+    private long payCooldown = 10;
 
     @Contract(pure = true)
     public EmoneyConfig(@NotNull JavaPlugin plugin) {
@@ -42,6 +46,10 @@ public class EmoneyConfig {
         defaultCurrency = config.getString("economy.default-currency", "coin");
         defaultBalance = config.getDouble("economy.default-balance", 0.0);
         decimalPlaces = config.getInt("economy.decimal-places", 2);
+        payMaxAmount = config.getDouble("economy.pay.max-amount", 100000.0);
+        payMinAmount = config.getDouble("economy.pay.min-amount", 0.01);
+        payDailyLimit = config.getDouble("economy.pay.daily-limit", 500000.0);
+        payCooldown = config.getLong("economy.pay.cooldown", 10);
     }
 
     /**
@@ -82,6 +90,46 @@ public class EmoneyConfig {
     @Contract(pure = true)
     public int getDecimalPlaces() {
         return decimalPlaces;
+    }
+
+    /**
+     * 获取单笔转账上限。
+     *
+     * @return 单笔转账上限
+     */
+    @Contract(pure = true)
+    public double getPayMaxAmount() {
+        return payMaxAmount;
+    }
+
+    /**
+     * 获取单笔转账下限。
+     *
+     * @return 单笔转账下限
+     */
+    @Contract(pure = true)
+    public double getPayMinAmount() {
+        return payMinAmount;
+    }
+
+    /**
+     * 获取每日转账限额。
+     *
+     * @return 每日转账限额
+     */
+    @Contract(pure = true)
+    public double getPayDailyLimit() {
+        return payDailyLimit;
+    }
+
+    /**
+     * 获取转账冷却时间（秒）。
+     *
+     * @return 转账冷却时间（秒）
+     */
+    @Contract(pure = true)
+    public long getPayCooldown() {
+        return payCooldown;
     }
 
     /**
