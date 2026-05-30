@@ -1,12 +1,15 @@
 package com.frontleaves.plugins.emoney;
 
 import com.frontleaves.plugins.emoney.config.EmoneyConfig;
+import com.frontleaves.plugins.emoney.grpc.EconomyGrpcService;
 import com.frontleaves.plugins.emoney.init.CommandInitializer;
+import com.frontleaves.plugins.emoney.init.GrpcInitializer;
 import com.frontleaves.plugins.emoney.init.ListenerInitializer;
 import com.frontleaves.plugins.emoney.managers.PayLimitManager;
 import com.frontleaves.plugins.emoney.papi.EmoneyPlaceholderExpansion;
 import com.frontleaves.plugins.emoney.services.EconomyService;
 import com.frontleaves.plugins.emoney.util.PluginMessage;
+import com.frontleaves.plugins.lib.FrontleavesLib;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.RegisteredServiceProvider;
@@ -37,6 +40,8 @@ public final class Emoney extends JavaPlugin {
     private EconomyService economyService;
     private PayLimitManager payLimitManager;
     private EmoneyPlaceholderExpansion placeholderExpansion;
+    private GrpcInitializer grpcInitializer;
+    private EconomyGrpcService economyGrpcService;
 
     /**
      * 插件启动时调用。
@@ -67,15 +72,26 @@ public final class Emoney extends JavaPlugin {
         // 注册监听器
         new ListenerInitializer(this).register(emoneyConfig);
 
-        // 注册命令
-        new CommandInitializer(this, emoneyConfig, economyService, payLimitManager).register();
-
         // 注册 PAPI Expansion
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             placeholderExpansion = new EmoneyPlaceholderExpansion(economyService, emoneyConfig);
             placeholderExpansion.register();
             PluginMessage.console(this).info("已注册 PlaceholderAPI 占位符");
         }
+
+        // 初始化 gRPC 经济审计连接
+        if (FrontleavesLib.getInstance().isEmpty()) {
+            PluginMessage.console(this).severe("未检测到 frontleaves-lib 插件，gRPC 经济审计功能不可用，插件将关闭");
+            this.setEnabled(false);
+            return;
+        }
+        economyGrpcService = new EconomyGrpcService(null);
+        grpcInitializer = new GrpcInitializer(this, economyService, emoneyConfig);
+        economyGrpcService = grpcInitializer.initialize();
+        PluginMessage.console(this).info("gRPC 经济审计服务已启动");
+
+        // 注册命令
+        new CommandInitializer(this, emoneyConfig, economyService, payLimitManager, economyGrpcService).register();
 
         PluginMessage.console(this).info("插件启动完成");
     }
@@ -85,6 +101,9 @@ public final class Emoney extends JavaPlugin {
      */
     @Override
     public void onDisable() {
+        if (grpcInitializer != null) {
+            grpcInitializer.shutdown();
+        }
         if (payLimitManager != null) {
             payLimitManager.onServerShutdown();
         }
@@ -161,5 +180,9 @@ public final class Emoney extends JavaPlugin {
 
     public EmoneyConfig getEmoneyConfig() {
         return emoneyConfig;
+    }
+
+    public EconomyGrpcService getEconomyGrpcService() {
+        return economyGrpcService;
     }
 }

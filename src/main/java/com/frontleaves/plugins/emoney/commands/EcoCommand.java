@@ -4,6 +4,7 @@ import com.frontleaves.plugins.emoney.Emoney;
 import com.frontleaves.plugins.emoney.config.EmoneyConfig;
 import com.frontleaves.plugins.emoney.services.EconomyResult;
 import com.frontleaves.plugins.emoney.services.EconomyService;
+import com.frontleaves.plugins.emoney.grpc.EconomyGrpcService;
 import com.frontleaves.plugins.emoney.util.PluginMessage;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -30,6 +31,7 @@ public class EcoCommand {
     private final Emoney plugin;
     private final EmoneyConfig config;
     private final EconomyService economyService;
+    private final EconomyGrpcService economyGrpcService;
 
     /**
      * 构造经济管理员命令实例。
@@ -38,10 +40,11 @@ public class EcoCommand {
      * @param config         配置持有者
      * @param economyService 经济服务层
      */
-    public EcoCommand(Emoney plugin, EmoneyConfig config, EconomyService economyService) {
+    public EcoCommand(Emoney plugin, EmoneyConfig config, EconomyService economyService, EconomyGrpcService economyGrpcService) {
         this.plugin = plugin;
         this.config = config;
         this.economyService = economyService;
+        this.economyGrpcService = economyGrpcService;
     }
 
     /**
@@ -108,6 +111,7 @@ public class EcoCommand {
 
         EconomyResult result = economyService.setBalance(target, amount);
         if (result == EconomyResult.SUCCESS) {
+            economyGrpcService.reportAdminOp(sender, target, amount, "set");
             PluginMessage.sendConfigMessage(config, sender, "eco.set",
                     "player", target.getName() != null ? target.getName() : playerName,
                     "balance", this.formatAmount(amount),
@@ -143,6 +147,7 @@ public class EcoCommand {
 
         EconomyResult result = economyService.addBalance(target, amount);
         if (result == EconomyResult.SUCCESS) {
+            economyGrpcService.reportAdminOp(sender, target, amount, "add");
             PluginMessage.sendConfigMessage(config, sender, "eco.add",
                     "player", target.getName() != null ? target.getName() : playerName,
                     "amount", this.formatAmount(amount),
@@ -178,6 +183,7 @@ public class EcoCommand {
 
         EconomyResult result = economyService.removeBalance(target, amount);
         if (result == EconomyResult.SUCCESS) {
+            economyGrpcService.reportAdminOp(sender, target, -amount, "remove");
             PluginMessage.sendConfigMessage(config, sender, "eco.remove",
                     "player", target.getName() != null ? target.getName() : playerName,
                     "amount", this.formatAmount(amount),
@@ -212,6 +218,7 @@ public class EcoCommand {
         double defaultBalance = config.getDefaultBalance();
         EconomyResult result = economyService.setBalance(target, defaultBalance);
         if (result == EconomyResult.SUCCESS) {
+            economyGrpcService.reportAdminOp(sender, target, defaultBalance, "reset");
             PluginMessage.sendConfigMessage(config, sender, "eco.reset",
                     "player", target.getName() != null ? target.getName() : playerName);
             return 1;

@@ -2,6 +2,7 @@ package com.frontleaves.plugins.emoney.commands;
 
 import com.frontleaves.plugins.emoney.Emoney;
 import com.frontleaves.plugins.emoney.config.EmoneyConfig;
+import com.frontleaves.plugins.emoney.grpc.EconomyGrpcService;
 import com.frontleaves.plugins.emoney.managers.PayLimitManager;
 import com.frontleaves.plugins.emoney.services.EconomyResult;
 import com.frontleaves.plugins.emoney.services.EconomyService;
@@ -33,13 +34,15 @@ public class PayCommand {
     private final EmoneyConfig config;
     private final EconomyService economyService;
     private final PayLimitManager payLimitManager;
+    private final EconomyGrpcService economyGrpcService;
     private final DecimalFormat decimalFormat;
 
-    public PayCommand(Emoney plugin, EmoneyConfig config, EconomyService economyService, PayLimitManager payLimitManager) {
+    public PayCommand(Emoney plugin, EmoneyConfig config, EconomyService economyService, PayLimitManager payLimitManager, EconomyGrpcService economyGrpcService) {
         this.plugin = plugin;
         this.config = config;
         this.economyService = economyService;
         this.payLimitManager = payLimitManager;
+        this.economyGrpcService = economyGrpcService;
         this.decimalFormat = new DecimalFormat("0." + "0".repeat(config.getDecimalPlaces()));
     }
 
@@ -118,6 +121,8 @@ public class PayCommand {
         }
 
         payLimitManager.recordPay(player.getUniqueId(), amount);
+
+        economyGrpcService.reportTransfer(player, target, amount);
 
         PluginMessage.sendConfigMessage(config, sender, "pay.success",
                 "target", targetName,

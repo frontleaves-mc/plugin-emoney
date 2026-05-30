@@ -11,3 +11,7 @@ economy:
     min-amount: 0.01        # 单笔转账下限
     daily-limit: 500000.0   # 每日转账限额
     cooldown: 10            # 转账冷却时间（秒）
+
+# gRPC 集成设置
+grpc:
+  server-name: "emoney"  # 用于 plugin-name metadata，标识本插件身份

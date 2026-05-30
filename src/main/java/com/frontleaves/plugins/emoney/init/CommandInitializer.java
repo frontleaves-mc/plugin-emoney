@@ -5,6 +5,7 @@ import com.frontleaves.plugins.emoney.commands.EcoCommand;
 import com.frontleaves.plugins.emoney.commands.MoneyCommand;
 import com.frontleaves.plugins.emoney.commands.PayCommand;
 import com.frontleaves.plugins.emoney.config.EmoneyConfig;
+import com.frontleaves.plugins.emoney.grpc.EconomyGrpcService;
 import com.frontleaves.plugins.emoney.managers.PayLimitManager;
 import com.frontleaves.plugins.emoney.services.EconomyService;
 import com.frontleaves.plugins.emoney.util.PluginMessage;
@@ -27,17 +28,20 @@ public final class CommandInitializer {
     private final EmoneyConfig config;
     private final EconomyService economyService;
     private final PayLimitManager payLimitManager;
+    private final EconomyGrpcService economyGrpcService;
 
     public CommandInitializer(
             @NotNull Emoney plugin,
             @NotNull EmoneyConfig config,
             @NotNull EconomyService economyService,
-            @NotNull PayLimitManager payLimitManager
+            @NotNull PayLimitManager payLimitManager,
+            @NotNull EconomyGrpcService economyGrpcService
     ) {
         this.plugin = plugin;
         this.config = config;
         this.economyService = economyService;
         this.payLimitManager = payLimitManager;
+        this.economyGrpcService = economyGrpcService;
     }
 
     /**
@@ -49,8 +53,8 @@ public final class CommandInitializer {
 
             try {
                 new MoneyCommand(plugin, config, economyService).register(commands);
-                new PayCommand(plugin, config, economyService, payLimitManager).register(commands);
-                new EcoCommand(plugin, config, economyService).register(commands);
+                new PayCommand(plugin, config, economyService, payLimitManager, economyGrpcService).register(commands);
+                new EcoCommand(plugin, config, economyService, economyGrpcService).register(commands);
 
                 PluginMessage.console(plugin).info("命令注册完成");
             } catch (Exception e) {
